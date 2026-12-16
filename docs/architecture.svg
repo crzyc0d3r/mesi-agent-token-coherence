@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="826" height="828" viewBox="0 0 826 828" role="img" aria-labelledby="title description">
+  <title id="title">Agents exchange invalidations through the event bus while the coordinator manages exclusive access.</title>
+  <desc id="description">AgentRuntime a (ArtifactCache + VectorClock) → CoordinatorService (Directory + Exclusive Lock + Fencing + Lease TTL) (Read / Fetch / Upgrade / Write / Commit). AgentRuntime b (ArtifactCache + VectorClock) → CoordinatorService (Directory + Exclusive Lock + Fencing + Lease TTL) (Read / Fetch / Upgrade / Write / Commit). CoordinatorService (Directory + Exclusive Lock + Fencing + Lease TTL) → ArtifactRegistry (Committed Payload + SHA-256 + MonotonicVersionCounter) (Persist &amp; Fetch). CoordinatorService (Directory + Exclusive Lock + Fencing + Lease TTL) → InMemoryEventBus (ProtocolMessage + 12-token InvalidationSignal) (INVALIDATE / VERSION_UPDATE / LEASE_EXPIRED). InMemoryEventBus (ProtocolMessage + 12-token InvalidationSignal) → AgentRuntime a (ArtifactCache + VectorClock) (Idempotent Signal Delivery). InMemoryEventBus (ProtocolMessage + 12-token InvalidationSignal) → AgentRuntime b (ArtifactCache + VectorClock) (Idempotent Signal Delivery).</desc>
+  <style>
+    svg{--bg:#f8fafc;--outline:#c8d7e6;--surface:#fff;--ink:#102947;--soft:#38516c;--border:#a4b9cf;--inverted:#fff;--slate:#526e8a;--cluster:#eef3f9;--tile:#fff}
+    .blue{color:#255cbd}.green{color:#007569}.violet{color:#6747b3}.amber{color:#aa4d11}.red{color:#af3947}.ink{color:var(--ink)}.gray{color:var(--slate)}
+    .page{fill:var(--bg);stroke:var(--outline);stroke-width:1.8}.panel{fill:var(--cluster);stroke:var(--border);stroke-width:1.5;stroke-dasharray:6 5}
+    .node{fill:var(--surface);stroke:currentColor;stroke-opacity:.62;stroke-width:1.8}
+    text{font-family:"Segoe UI","Helvetica Neue",Arial,sans-serif;text-anchor:middle;font-size:18px;font-weight:600;fill:var(--ink)}
+    .sub{font-size:17px;font-weight:400;fill:var(--soft)}.head{font-size:17px;fill:var(--soft)}.badge{font-size:16px;fill:currentColor}
+    .edge,.glyph{stroke:currentColor;stroke-width:2.65;fill:none;stroke-linecap:round;stroke-linejoin:round}
+    .dash{stroke-dasharray:7 6}.edge-bg{stroke:var(--bg);stroke-width:6;fill:none}.arrow{fill:currentColor;stroke:currentColor;stroke-width:1;stroke-linejoin:round}
+    .well{fill:currentColor;fill-opacity:.10}.pill{fill:var(--tile);stroke:currentColor;stroke-opacity:.36;stroke-width:1.2}
+    .ink .node{fill:var(--ink);stroke:var(--ink)}.ink text{fill:var(--inverted)}.ink use{color:var(--inverted)}.ink .well{fill:var(--inverted);fill-opacity:.15}
+    @media(prefers-color-scheme:dark){
+      svg{--bg:#0e1928;--outline:#344862;--surface:#1a2b41;--ink:#e2efff;--soft:#c4d4e9;--border:#526b88;--inverted:#10213a;--slate:#a3bad2;--cluster:#132235;--tile:#14243a}
+      .blue{color:#94baff}.green{color:#64dfc6}.violet{color:#c4adff}.amber{color:#ffbc7f}.red{color:#ff9eac}
+    }
+  </style>
+  <defs>
+    <g id="i-clock" class="glyph"><circle cx="24" cy="24" r="20"/><path d="M24 11v14l9 6"/></g>
+    <g id="i-db" class="glyph"><ellipse cx="24" cy="10" rx="17" ry="6"/><path d="M7 10v28c0 8 34 8 34 0V10M7 24c0 8 34 8 34 0"/></g>
+    <g id="i-grid" class="glyph"><rect x="5" y="5" width="38" height="38" rx="5"/><path d="M5 17h38M5 30h38M18 5v38m13-38v38"/></g>
+    <g id="i-shield" class="glyph"><path d="M24 3 6 10v10q0 15 18 25 18-10 18-25V10zM15 23l6 6 12-13"/></g>
+  </defs>
+  <rect x="1" y="1" width="824" height="826" rx="22" class="page"/>
+  <g transform="translate(26 26)">
+    <g class="gray"><path d="M198.36,99.44 C249.93,134.08 319.23,180.63 373.19,216.88" class="edge-bg"/><path d="M198.36,99.44 C249.93,134.08 319.23,180.63 373.19,216.88" class="edge"/><polygon class="arrow" points="375,213.75 381.54,222.48 370.98,219.73"/></g>
+    <g class="gray"><path d="M495.23,676.71 C537.38,651.86 580.98,617.21 604.5,572 605.81,569.48 609.04,360.25 600.5,347 597.5,342.35 594.09,337.98 590.37,333.89" class="edge-bg"/><path d="M495.23,676.71 C537.38,651.86 580.98,617.21 604.5,572 605.81,569.48 609.04,360.25 600.5,347 597.5,342.35 594.09,337.98 590.37,333.89" class="edge"/><polygon class="arrow" points="588.18,336.79 583.31,327.03 593.21,331.63"/></g>
+    <g class="gray"><path d="M452.71,324.38 C449.56,356.49 445.37,399.12 441.81,435.43" class="edge-bg"/><path d="M452.71,324.38 C449.56,356.49 445.37,399.12 441.81,435.43" class="edge"/><polygon class="arrow" points="445.41,435.7 440.82,445.6 438.23,435"/></g>
+    <g class="gray"><path d="M302.14,319.77 C285.36,327.56 269.1,336.58 254.5,347 220.62,371.19 191.09,406.66 168.86,438.35" class="edge-bg"/><path d="M302.14,319.77 C285.36,327.56 269.1,336.58 254.5,347 220.62,371.19 191.09,406.66 168.86,438.35" class="edge"/><polygon class="arrow" points="172.02,440.11 163.23,446.58 166.07,436.04"/></g>
+    <g class="gray"><path d="M121.44,449.72 C119.19,413.33 116.63,366.03 115.5,324 114.32,280.02 114.24,268.99 115.5,225 116.56,188.01 118.88,146.66 121.02,113.5" class="edge-bg"/><path d="M121.44,449.72 C119.19,413.33 116.63,366.03 115.5,324 114.32,280.02 114.24,268.99 115.5,225 116.56,188.01 118.88,146.66 121.02,113.5" class="edge"/><polygon class="arrow" points="117.42,113.33 121.69,103.29 124.61,113.8"/></g>
+    <g class="gray"><path d="M198.96,572.33 C235.43,602.27 279.28,638.28 315.3,667.85" class="edge-bg"/><path d="M198.96,572.33 C235.43,602.27 279.28,638.28 315.3,667.85" class="edge"/><polygon class="arrow" points="317.49,664.99 323.16,674.31 312.91,670.56"/></g>
+    <g class="green"><rect class="node" x="16.5" y="0" width="218" height="99" rx="14"/><circle class="well" cx="47.5" cy="49.5" r="20"/><use xlink:href="#i-grid" transform="translate(34.3,36.3) scale(.55)"/><text x="146.5" y="32.5" class="main">AgentRuntime a</text><text x="146.5" y="55.5" class="main">(ArtifactCache +</text><text x="146.5" y="78.5" class="main">VectorClock)</text></g>
+    <g class="green"><rect class="node" x="276" y="677" width="219" height="99" rx="14"/><circle class="well" cx="307" cy="726.5" r="20"/><use xlink:href="#i-grid" transform="translate(293.8,713.3) scale(.55)"/><text x="406.5" y="709.5" class="main">AgentRuntime b</text><text x="406.5" y="732.5" class="main">(ArtifactCache +</text><text x="406.5" y="755.5" class="main">VectorClock)</text></g>
+    <g class="violet"><rect class="node" x="0" y="450" width="251" height="122" rx="14"/><circle class="well" cx="31" cy="511" r="20"/><use xlink:href="#i-shield" transform="translate(17.8,497.8) scale(.55)"/><text x="146.5" y="482.5" class="main">InMemoryEventBus</text><text x="146.5" y="505.5" class="main">(ProtocolMessage +</text><text x="146.5" y="528.5" class="main">12-token</text><text x="146.5" y="551.5" class="main">InvalidationSignal)</text></g>
+    <g class="blue"><rect class="node" x="302.5" y="225" width="310" height="99" rx="14"/><circle class="well" cx="333.5" cy="274.5" r="20"/><use xlink:href="#i-clock" transform="translate(320.3,261.3) scale(.55)"/><text x="478.5" y="257.5" class="main">CoordinatorService</text><text x="478.5" y="280.5" class="main">(Directory + Exclusive Lock</text><text x="478.5" y="303.5" class="main">+ Fencing + Lease TTL)</text></g>
+    <g class="ink"><rect class="node" x="278" y="450" width="313" height="122" rx="14"/><circle class="well" cx="309" cy="511" r="20"/><use xlink:href="#i-db" transform="translate(295.8,497.8) scale(.55)"/><text x="455.5" y="482.5" class="main">ArtifactRegistry</text><text x="455.5" y="505.5" class="main">(Committed Payload +</text><text x="455.5" y="528.5" class="main">SHA-256 +</text><text x="455.5" y="551.5" class="main">MonotonicVersionCounter)</text></g>
+    <g class="gray"><rect class="pill" x="354.11" y="126" width="159" height="72" rx="10"/><text x="433.61" y="146.6" class="badge">Read / Fetch /</text><text x="433.61" y="167.6" class="badge">Upgrade / Write /</text><text x="433.61" y="188.6" class="badge">Commit</text></g>
+    <g class="gray"><rect class="pill" x="610.2" y="475" width="159" height="72" rx="10"/><text x="689.7" y="495.6" class="badge">Read / Fetch /</text><text x="689.7" y="516.6" class="badge">Upgrade / Write /</text><text x="689.7" y="537.6" class="badge">Commit</text></g>
+    <g class="gray"><rect class="pill" x="454.06" y="372" width="136" height="30" rx="10"/><text x="522.06" y="392.6" class="badge">Persist &amp; Fetch</text></g>
+    <g class="gray"><rect class="pill" x="258.5" y="351" width="175" height="72" rx="10"/><text x="346" y="371.6" class="badge">INVALIDATE /</text><text x="346" y="392.6" class="badge">VERSION_UPDATE /</text><text x="346" y="413.6" class="badge">LEASE_EXPIRED</text></g>
+    <g class="gray"><rect class="pill" x="119.5" y="249" width="165" height="51" rx="10"/><text x="202" y="269.6" class="badge">Idempotent Signal</text><text x="202" y="290.6" class="badge">Delivery</text></g>
+    <g class="gray"><rect class="pill" x="297.98" y="599" width="165" height="51" rx="10"/><text x="380.48" y="619.6" class="badge">Idempotent Signal</text><text x="380.48" y="640.6" class="badge">Delivery</text></g>
+  </g>
+</svg>
