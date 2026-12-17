@@ -1,46 +1,166 @@
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="826" height="828" viewBox="0 0 826 828" role="img" aria-labelledby="title description">
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="870" viewBox="0 0 960 870" role="img" aria-labelledby="title description">
   <title id="title">Agents exchange invalidations through the event bus while the coordinator manages exclusive access.</title>
   <desc id="description">AgentRuntime a (ArtifactCache + VectorClock) → CoordinatorService (Directory + Exclusive Lock + Fencing + Lease TTL) (Read / Fetch / Upgrade / Write / Commit). AgentRuntime b (ArtifactCache + VectorClock) → CoordinatorService (Directory + Exclusive Lock + Fencing + Lease TTL) (Read / Fetch / Upgrade / Write / Commit). CoordinatorService (Directory + Exclusive Lock + Fencing + Lease TTL) → ArtifactRegistry (Committed Payload + SHA-256 + MonotonicVersionCounter) (Persist &amp; Fetch). CoordinatorService (Directory + Exclusive Lock + Fencing + Lease TTL) → InMemoryEventBus (ProtocolMessage + 12-token InvalidationSignal) (INVALIDATE / VERSION_UPDATE / LEASE_EXPIRED). InMemoryEventBus (ProtocolMessage + 12-token InvalidationSignal) → AgentRuntime a (ArtifactCache + VectorClock) (Idempotent Signal Delivery). InMemoryEventBus (ProtocolMessage + 12-token InvalidationSignal) → AgentRuntime b (ArtifactCache + VectorClock) (Idempotent Signal Delivery).</desc>
   <style>
-    svg{--bg:#f8fafc;--outline:#c8d7e6;--surface:#fff;--ink:#102947;--soft:#38516c;--border:#a4b9cf;--inverted:#fff;--slate:#526e8a;--cluster:#eef3f9;--tile:#fff}
-    .blue{color:#255cbd}.green{color:#007569}.violet{color:#6747b3}.amber{color:#aa4d11}.red{color:#af3947}.ink{color:var(--ink)}.gray{color:var(--slate)}
-    .page{fill:var(--bg);stroke:var(--outline);stroke-width:1.8}.panel{fill:var(--cluster);stroke:var(--border);stroke-width:1.5;stroke-dasharray:6 5}
-    .node{fill:var(--surface);stroke:currentColor;stroke-opacity:.62;stroke-width:1.8}
-    text{font-family:"Segoe UI","Helvetica Neue",Arial,sans-serif;text-anchor:middle;font-size:18px;font-weight:600;fill:var(--ink)}
-    .sub{font-size:17px;font-weight:400;fill:var(--soft)}.head{font-size:17px;fill:var(--soft)}.badge{font-size:16px;fill:currentColor}
-    .edge,.glyph{stroke:currentColor;stroke-width:2.65;fill:none;stroke-linecap:round;stroke-linejoin:round}
-    .dash{stroke-dasharray:7 6}.edge-bg{stroke:var(--bg);stroke-width:6;fill:none}.arrow{fill:currentColor;stroke:currentColor;stroke-width:1;stroke-linejoin:round}
-    .well{fill:currentColor;fill-opacity:.10}.pill{fill:var(--tile);stroke:currentColor;stroke-opacity:.36;stroke-width:1.2}
-    .ink .node{fill:var(--ink);stroke:var(--ink)}.ink text{fill:var(--inverted)}.ink use{color:var(--inverted)}.ink .well{fill:var(--inverted);fill-opacity:.15}
-    @media(prefers-color-scheme:dark){
-      svg{--bg:#0e1928;--outline:#344862;--surface:#1a2b41;--ink:#e2efff;--soft:#c4d4e9;--border:#526b88;--inverted:#10213a;--slate:#a3bad2;--cluster:#132235;--tile:#14243a}
-      .blue{color:#94baff}.green{color:#64dfc6}.violet{color:#c4adff}.amber{color:#ffbc7f}.red{color:#ff9eac}
-    }
+    text { font-family: "Segoe UI","Helvetica Neue",Arial,sans-serif; text-anchor: middle; }
+    .heading { font-weight: 700; letter-spacing: -.6px; }
+    .label { font-weight: 700; letter-spacing: -.3px; }
+    .detail { font-weight: 400; }
+    .route { font-weight: 600; }
   </style>
-  <defs>
-    <g id="i-clock" class="glyph"><circle cx="24" cy="24" r="20"/><path d="M24 11v14l9 6"/></g>
-    <g id="i-db" class="glyph"><ellipse cx="24" cy="10" rx="17" ry="6"/><path d="M7 10v28c0 8 34 8 34 0V10M7 24c0 8 34 8 34 0"/></g>
-    <g id="i-grid" class="glyph"><rect x="5" y="5" width="38" height="38" rx="5"/><path d="M5 17h38M5 30h38M18 5v38m13-38v38"/></g>
-    <g id="i-shield" class="glyph"><path d="M24 3 6 10v10q0 15 18 25 18-10 18-25V10zM15 23l6 6 12-13"/></g>
-  </defs>
-  <rect x="1" y="1" width="824" height="826" rx="22" class="page"/>
-  <g transform="translate(26 26)">
-    <g class="gray"><path d="M198.36,99.44 C249.93,134.08 319.23,180.63 373.19,216.88" class="edge-bg"/><path d="M198.36,99.44 C249.93,134.08 319.23,180.63 373.19,216.88" class="edge"/><polygon class="arrow" points="375,213.75 381.54,222.48 370.98,219.73"/></g>
-    <g class="gray"><path d="M495.23,676.71 C537.38,651.86 580.98,617.21 604.5,572 605.81,569.48 609.04,360.25 600.5,347 597.5,342.35 594.09,337.98 590.37,333.89" class="edge-bg"/><path d="M495.23,676.71 C537.38,651.86 580.98,617.21 604.5,572 605.81,569.48 609.04,360.25 600.5,347 597.5,342.35 594.09,337.98 590.37,333.89" class="edge"/><polygon class="arrow" points="588.18,336.79 583.31,327.03 593.21,331.63"/></g>
-    <g class="gray"><path d="M452.71,324.38 C449.56,356.49 445.37,399.12 441.81,435.43" class="edge-bg"/><path d="M452.71,324.38 C449.56,356.49 445.37,399.12 441.81,435.43" class="edge"/><polygon class="arrow" points="445.41,435.7 440.82,445.6 438.23,435"/></g>
-    <g class="gray"><path d="M302.14,319.77 C285.36,327.56 269.1,336.58 254.5,347 220.62,371.19 191.09,406.66 168.86,438.35" class="edge-bg"/><path d="M302.14,319.77 C285.36,327.56 269.1,336.58 254.5,347 220.62,371.19 191.09,406.66 168.86,438.35" class="edge"/><polygon class="arrow" points="172.02,440.11 163.23,446.58 166.07,436.04"/></g>
-    <g class="gray"><path d="M121.44,449.72 C119.19,413.33 116.63,366.03 115.5,324 114.32,280.02 114.24,268.99 115.5,225 116.56,188.01 118.88,146.66 121.02,113.5" class="edge-bg"/><path d="M121.44,449.72 C119.19,413.33 116.63,366.03 115.5,324 114.32,280.02 114.24,268.99 115.5,225 116.56,188.01 118.88,146.66 121.02,113.5" class="edge"/><polygon class="arrow" points="117.42,113.33 121.69,103.29 124.61,113.8"/></g>
-    <g class="gray"><path d="M198.96,572.33 C235.43,602.27 279.28,638.28 315.3,667.85" class="edge-bg"/><path d="M198.96,572.33 C235.43,602.27 279.28,638.28 315.3,667.85" class="edge"/><polygon class="arrow" points="317.49,664.99 323.16,674.31 312.91,670.56"/></g>
-    <g class="green"><rect class="node" x="16.5" y="0" width="218" height="99" rx="14"/><circle class="well" cx="47.5" cy="49.5" r="20"/><use xlink:href="#i-grid" transform="translate(34.3,36.3) scale(.55)"/><text x="146.5" y="32.5" class="main">AgentRuntime a</text><text x="146.5" y="55.5" class="main">(ArtifactCache +</text><text x="146.5" y="78.5" class="main">VectorClock)</text></g>
-    <g class="green"><rect class="node" x="276" y="677" width="219" height="99" rx="14"/><circle class="well" cx="307" cy="726.5" r="20"/><use xlink:href="#i-grid" transform="translate(293.8,713.3) scale(.55)"/><text x="406.5" y="709.5" class="main">AgentRuntime b</text><text x="406.5" y="732.5" class="main">(ArtifactCache +</text><text x="406.5" y="755.5" class="main">VectorClock)</text></g>
-    <g class="violet"><rect class="node" x="0" y="450" width="251" height="122" rx="14"/><circle class="well" cx="31" cy="511" r="20"/><use xlink:href="#i-shield" transform="translate(17.8,497.8) scale(.55)"/><text x="146.5" y="482.5" class="main">InMemoryEventBus</text><text x="146.5" y="505.5" class="main">(ProtocolMessage +</text><text x="146.5" y="528.5" class="main">12-token</text><text x="146.5" y="551.5" class="main">InvalidationSignal)</text></g>
-    <g class="blue"><rect class="node" x="302.5" y="225" width="310" height="99" rx="14"/><circle class="well" cx="333.5" cy="274.5" r="20"/><use xlink:href="#i-clock" transform="translate(320.3,261.3) scale(.55)"/><text x="478.5" y="257.5" class="main">CoordinatorService</text><text x="478.5" y="280.5" class="main">(Directory + Exclusive Lock</text><text x="478.5" y="303.5" class="main">+ Fencing + Lease TTL)</text></g>
-    <g class="ink"><rect class="node" x="278" y="450" width="313" height="122" rx="14"/><circle class="well" cx="309" cy="511" r="20"/><use xlink:href="#i-db" transform="translate(295.8,497.8) scale(.55)"/><text x="455.5" y="482.5" class="main">ArtifactRegistry</text><text x="455.5" y="505.5" class="main">(Committed Payload +</text><text x="455.5" y="528.5" class="main">SHA-256 +</text><text x="455.5" y="551.5" class="main">MonotonicVersionCounter)</text></g>
-    <g class="gray"><rect class="pill" x="354.11" y="126" width="159" height="72" rx="10"/><text x="433.61" y="146.6" class="badge">Read / Fetch /</text><text x="433.61" y="167.6" class="badge">Upgrade / Write /</text><text x="433.61" y="188.6" class="badge">Commit</text></g>
-    <g class="gray"><rect class="pill" x="610.2" y="475" width="159" height="72" rx="10"/><text x="689.7" y="495.6" class="badge">Read / Fetch /</text><text x="689.7" y="516.6" class="badge">Upgrade / Write /</text><text x="689.7" y="537.6" class="badge">Commit</text></g>
-    <g class="gray"><rect class="pill" x="454.06" y="372" width="136" height="30" rx="10"/><text x="522.06" y="392.6" class="badge">Persist &amp; Fetch</text></g>
-    <g class="gray"><rect class="pill" x="258.5" y="351" width="175" height="72" rx="10"/><text x="346" y="371.6" class="badge">INVALIDATE /</text><text x="346" y="392.6" class="badge">VERSION_UPDATE /</text><text x="346" y="413.6" class="badge">LEASE_EXPIRED</text></g>
-    <g class="gray"><rect class="pill" x="119.5" y="249" width="165" height="51" rx="10"/><text x="202" y="269.6" class="badge">Idempotent Signal</text><text x="202" y="290.6" class="badge">Delivery</text></g>
-    <g class="gray"><rect class="pill" x="297.98" y="599" width="165" height="51" rx="10"/><text x="380.48" y="619.6" class="badge">Idempotent Signal</text><text x="380.48" y="640.6" class="badge">Delivery</text></g>
-  </g>
+  <rect x="1" y="1" width="958" height="868" rx="24" fill="#101b2a" stroke="#304157" stroke-width="2"/>
+
+  <!-- Agents keep local copies of the same shared artifact. -->
+  <path d="M443 81v5q0 18-18 18H263q-18 0-18 18v4" fill="none" stroke="#57e0cb" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M238 125h14l-7 12Z" fill="#57e0cb"/>
+  <path d="M517 81v5q0 18 18 18h162q18 0 18 18v4" fill="none" stroke="#8eb5ff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M708 125h14l-7 12Z" fill="#8eb5ff"/>
+  <rect x="304" y="24" width="352" height="60" rx="30" fill="#dae8fa"/>
+  <path d="M333 46l16 -7 16 7 -16 7Z M333 54l16 7 16 -7 M333 62l16 7 16 -7" fill="none" stroke="#0a9e92" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <text class="label" x="501" y="63" font-size="24" fill="#10213a">Shared artifact access</text>
+
+  <!-- Local entries and a vector clock for agent a -->
+  <text class="heading" x="245" y="165" font-size="29" fill="#57e0cb">AgentRuntime a</text>
+  <text class="detail" x="245" y="193" font-size="20" fill="#c0cfe2">ArtifactCache + VectorClock</text>
+  <rect x="108" y="211" width="141" height="23" rx="5" fill="#15524e" stroke="#5cead5" stroke-width="1.6"/>
+  <circle cx="122" cy="222.5" r="3.6" fill="#57e0cb"/>
+  <path d="M134 222.5H152" fill="none" stroke="#57e0cb" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M158 222.5H176" fill="none" stroke="#57e0cb" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M182 222.5H194" fill="none" stroke="#57e0cb" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M200 222.5H236" fill="none" stroke="#57e0cb" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="108" y="241" width="141" height="23" rx="5" fill="#103633" stroke="#347d74" stroke-width="1.6"/>
+  <circle cx="122" cy="252.5" r="3.6" fill="#347d74"/>
+  <path d="M134 252.5H152" fill="none" stroke="#57e0cb" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="0.44"/>
+  <path d="M158 252.5H176" fill="none" stroke="#57e0cb" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="0.44"/>
+  <path d="M182 252.5H194" fill="none" stroke="#57e0cb" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="0.44"/>
+  <path d="M200 252.5H222" fill="none" stroke="#57e0cb" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="0.44"/>
+  <rect x="108" y="271" width="141" height="23" rx="5" fill="#103633" stroke="#347d74" stroke-width="1.6"/>
+  <circle cx="122" cy="282.5" r="3.6" fill="#347d74"/>
+  <path d="M134 282.5H152" fill="none" stroke="#57e0cb" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="0.44"/>
+  <path d="M158 282.5H176" fill="none" stroke="#57e0cb" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="0.44"/>
+  <path d="M182 282.5H194" fill="none" stroke="#57e0cb" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="0.44"/>
+  <path d="M200 282.5H228" fill="none" stroke="#57e0cb" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="0.44"/>
+  <path d="M251 252h18q8 0 8 -8v-12q0 -9 9 -9h10 M251 252h18q8 0 8 8v14q0 8 9 8h10" fill="none" stroke="#57e0cb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" opacity="0.64"/>
+  <circle cx="339" cy="252" r="44" fill="#103633" stroke="#347d74" stroke-width="1.6"/>
+  <circle cx="339" cy="252" r="36" fill="none" stroke="#5cead5" stroke-width="2"/>
+  <circle cx="368" cy="252" r="1.8" fill="#5cead5"/>
+  <circle cx="364.11" cy="266.5" r="1.35" fill="#5cead5" opacity="0.55"/>
+  <circle cx="353.5" cy="277.11" r="1.35" fill="#5cead5" opacity="0.55"/>
+  <circle cx="339" cy="281" r="1.8" fill="#5cead5"/>
+  <circle cx="324.5" cy="277.11" r="1.35" fill="#5cead5" opacity="0.55"/>
+  <circle cx="313.89" cy="266.5" r="1.35" fill="#5cead5" opacity="0.55"/>
+  <circle cx="310" cy="252" r="1.8" fill="#5cead5"/>
+  <circle cx="313.89" cy="237.5" r="1.35" fill="#5cead5" opacity="0.55"/>
+  <circle cx="324.5" cy="226.89" r="1.35" fill="#5cead5" opacity="0.55"/>
+  <circle cx="339" cy="223" r="1.8" fill="#5cead5"/>
+  <circle cx="353.5" cy="226.89" r="1.35" fill="#5cead5" opacity="0.55"/>
+  <circle cx="364.11" cy="237.5" r="1.35" fill="#5cead5" opacity="0.55"/>
+  <path d="M339 231v21l17 10" fill="none" stroke="#57e0cb" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="339" cy="252" r="4.6" fill="#57e0cb"/>
+  <circle cx="297" cy="223" r="3.4" fill="#57e0cb"/>
+  <circle cx="297" cy="282" r="3.4" fill="#57e0cb"/>
+
+  <!-- Local entries and a vector clock for agent b -->
+  <text class="heading" x="715" y="165" font-size="29" fill="#8eb5ff">AgentRuntime b</text>
+  <text class="detail" x="715" y="193" font-size="20" fill="#c0cfe2">ArtifactCache + VectorClock</text>
+  <rect x="578" y="211" width="141" height="23" rx="5" fill="#192e50" stroke="#466a9d" stroke-width="1.6"/>
+  <circle cx="592" cy="222.5" r="3.6" fill="#466a9d"/>
+  <path d="M604 222.5H622" fill="none" stroke="#8eb5ff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="0.44"/>
+  <path d="M628 222.5H646" fill="none" stroke="#8eb5ff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="0.44"/>
+  <path d="M652 222.5H664" fill="none" stroke="#8eb5ff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="0.44"/>
+  <path d="M670 222.5H706" fill="none" stroke="#8eb5ff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="0.44"/>
+  <rect x="578" y="241" width="141" height="23" rx="5" fill="#274783" stroke="#94bfff" stroke-width="1.6"/>
+  <circle cx="592" cy="252.5" r="3.6" fill="#8eb5ff"/>
+  <path d="M604 252.5H622" fill="none" stroke="#8eb5ff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M628 252.5H646" fill="none" stroke="#8eb5ff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M652 252.5H664" fill="none" stroke="#8eb5ff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M670 252.5H692" fill="none" stroke="#8eb5ff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="578" y="271" width="141" height="23" rx="5" fill="#192e50" stroke="#466a9d" stroke-width="1.6"/>
+  <circle cx="592" cy="282.5" r="3.6" fill="#466a9d"/>
+  <path d="M604 282.5H622" fill="none" stroke="#8eb5ff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="0.44"/>
+  <path d="M628 282.5H646" fill="none" stroke="#8eb5ff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="0.44"/>
+  <path d="M652 282.5H664" fill="none" stroke="#8eb5ff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="0.44"/>
+  <path d="M670 282.5H698" fill="none" stroke="#8eb5ff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="0.44"/>
+  <path d="M721 252h18q8 0 8 -8v-12q0 -9 9 -9h10 M721 252h18q8 0 8 8v14q0 8 9 8h10" fill="none" stroke="#8eb5ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" opacity="0.64"/>
+  <circle cx="809" cy="252" r="44" fill="#192e50" stroke="#466a9d" stroke-width="1.6"/>
+  <circle cx="809" cy="252" r="36" fill="none" stroke="#94bfff" stroke-width="2"/>
+  <circle cx="838" cy="252" r="1.8" fill="#94bfff"/>
+  <circle cx="834.11" cy="266.5" r="1.35" fill="#94bfff" opacity="0.55"/>
+  <circle cx="823.5" cy="277.11" r="1.35" fill="#94bfff" opacity="0.55"/>
+  <circle cx="809" cy="281" r="1.8" fill="#94bfff"/>
+  <circle cx="794.5" cy="277.11" r="1.35" fill="#94bfff" opacity="0.55"/>
+  <circle cx="783.89" cy="266.5" r="1.35" fill="#94bfff" opacity="0.55"/>
+  <circle cx="780" cy="252" r="1.8" fill="#94bfff"/>
+  <circle cx="783.89" cy="237.5" r="1.35" fill="#94bfff" opacity="0.55"/>
+  <circle cx="794.5" cy="226.89" r="1.35" fill="#94bfff" opacity="0.55"/>
+  <circle cx="809" cy="223" r="1.8" fill="#94bfff"/>
+  <circle cx="823.5" cy="226.89" r="1.35" fill="#94bfff" opacity="0.55"/>
+  <circle cx="834.11" cy="237.5" r="1.35" fill="#94bfff" opacity="0.55"/>
+  <path d="M809 231v21l-15 -11" fill="none" stroke="#8eb5ff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="809" cy="252" r="4.6" fill="#8eb5ff"/>
+  <circle cx="767" cy="223" r="3.4" fill="#8eb5ff"/>
+  <circle cx="767" cy="282" r="3.4" fill="#8eb5ff"/>
+
+  <!-- Every agent can issue the same five operations. -->
+  <path d="M165 302v92q0 20 20 20h45" fill="none" stroke="#57e0cb" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M230 407v14l12 -7Z" fill="#57e0cb"/>
+  <path d="M795 302v92q0 20-20 20h-45" fill="none" stroke="#8eb5ff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M730 407v14l-12 -7Z" fill="#8eb5ff"/>
+  <text class="route" x="480" y="332" font-size="21" fill="#f1f5fc">Read  ·  Fetch  ·  Upgrade  ·  Write  ·  Commit</text>
+  <rect x="245" y="353" width="470" height="122" rx="17" fill="#203249" stroke="#849db9" stroke-width="2"/>
+  <path d="M283 410v-13a18 18 0 0 1 36 0v13" fill="none" stroke="#c1d4ea" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="274" y="403" width="54" height="43" rx="8" fill="#132941" stroke="#c1d4ea" stroke-width="2.5"/>
+  <circle cx="301" cy="419" r="5.8" fill="#57e0cb"/>
+  <path d="M301 423v10" fill="none" stroke="#57e0cb" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <text class="heading" x="518" y="390" font-size="27" fill="#f1f5fc">CoordinatorService</text>
+  <text class="detail" x="518" y="420" font-size="20" fill="#c0cfe2">Directory + exclusive lock</text>
+  <text class="detail" x="518" y="447" font-size="20" fill="#c0cfe2">Fencing + lease TTL</text>
+
+  <!-- Events travel back to both caches. Payloads are stored in the registry. -->
+  <path d="M397 476v8q0 18-18 18H263q-18 0-18 18v10" fill="none" stroke="#ffad79" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="8 8"/>
+  <path d="M238 529h14l-7 12Z" fill="#ffad79"/>
+  <path d="M563 476v8q0 18 18 18h116q18 0 18 18v10" fill="none" stroke="#c1d4ea" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M708 529h14l-7 12Z" fill="#c1d4ea"/>
+  <text class="route" x="815" y="508" font-size="18" fill="#c1d4ea">Persist &amp; Fetch</text>
+  <text class="heading" x="245" y="570" font-size="28" fill="#ffad79">InMemoryEventBus</text>
+  <text class="detail" x="245" y="598" font-size="20" fill="#c0cfe2">ProtocolMessage</text>
+  <text class="detail" x="245" y="625" font-size="20" fill="#c0cfe2">12-token InvalidationSignal</text>
+  <text class="heading" x="715" y="570" font-size="28" fill="#f1f5fc">ArtifactRegistry</text>
+  <text class="detail" x="715" y="598" font-size="20" fill="#c0cfe2">Committed payload + SHA-256</text>
+  <text class="detail" x="715" y="625" font-size="20" fill="#c0cfe2">MonotonicVersionCounter</text>
+
+  <!-- Message fan-out and a versioned artifact ledger. -->
+  <rect x="217" y="641" width="56" height="30" rx="5" fill="#3a2e2b" stroke="#ffad79" stroke-width="2.2"/>
+  <path d="M220 645l25 16 25 -16" fill="none" stroke="#ffad79" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M245 671v27 M141 700v-5q0-10 10-10h188q10 0 10 10v5" fill="none" stroke="#ffad79" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="141" cy="705" r="9" fill="#263145" stroke="#ffad79" stroke-width="2.2"/>
+  <circle cx="141" cy="705" r="3.5" fill="#ffad79"/>
+  <circle cx="245" cy="705" r="9" fill="#263145" stroke="#ffad79" stroke-width="2.2"/>
+  <circle cx="245" cy="705" r="3.5" fill="#ffad79"/>
+  <circle cx="349" cy="705" r="9" fill="#263145" stroke="#ffad79" stroke-width="2.2"/>
+  <circle cx="349" cy="705" r="3.5" fill="#ffad79"/>
+  <path d="M588 653v44c0 17 72 17 72 0v-44" fill="#192e50" stroke="#7eaae8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M588 653c0 17 72 17 72 0" fill="none" stroke="#7eaae8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M588 667c0 17 72 17 72 0" fill="none" stroke="#7eaae8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M588 681c0 17 72 17 72 0" fill="none" stroke="#7eaae8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M588 653a36 12 0 0 1 72 0a36 12 0 0 1 -72 0Z" fill="#274783" stroke="#8eb5ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M675 675h21" fill="none" stroke="#c1d4ea" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M692 668v14l12 -7Z" fill="#c1d4ea"/>
+  <rect x="717" y="689" width="14" height="20" rx="4" fill="#8eb5ff" opacity="0.38"/>
+  <rect x="743" y="679" width="14" height="30" rx="4" fill="#8eb5ff" opacity="0.54"/>
+  <rect x="769" y="669" width="14" height="40" rx="4" fill="#8eb5ff" opacity="0.69"/>
+  <rect x="795" y="659" width="14" height="50" rx="4" fill="#8eb5ff" opacity="0.85"/>
+  <rect x="821" y="649" width="14" height="60" rx="4" fill="#57e0cb" opacity="1"/>
+  <rect x="72" y="733" width="816" height="68" rx="15" fill="#322a2b" stroke="#9c674e" stroke-width="1.6"/>
+  <text class="route" x="480" y="775" font-size="21" fill="#ffad79">INVALIDATE      ·      VERSION_UPDATE      ·      LEASE_EXPIRED</text>
+  <path d="M245 715v7" fill="none" stroke="#ffad79" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M238 719h14l-7 12Z" fill="#ffad79"/>
+
+  <!-- Both agents tolerate a repeat delivery. -->
+  <path d="M72 767H49q-20 0-20 -20V176q0-20 20-20h65" fill="none" stroke="#ffad79" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="8 8"/>
+  <path d="M114 149v14l12 -7Z" fill="#ffad79"/>
+  <path d="M888 767h23q20 0 20-20V176q0-20-20-20h-65" fill="none" stroke="#ffad79" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="8 8"/>
+  <path d="M846 149v14l-12 -7Z" fill="#ffad79"/>
+  <text class="route" x="480" y="842" font-size="21" fill="#ffad79">Idempotent signal delivery to both agents</text>
+  <path d="M70 834h179M711 834h179" fill="none" stroke="#ffad79" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="8 8"/>
 </svg>
