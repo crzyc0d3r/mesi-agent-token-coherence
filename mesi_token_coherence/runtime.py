@@ -513,8 +513,8 @@ class AgentRuntime:
             return result
 
         # State I -> execute Fetch miss fill, then increment local causal clock.
-        self._cache_misses += 1
         fetched = self.fetch(artifact_id)
+        self._cache_misses += 1
         self._vector_clock = self._vector_clock.increment(self._agent_id)
         entry_after = self._cache.get_entry(artifact_id)
         last_step = (

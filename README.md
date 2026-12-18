@@ -114,6 +114,46 @@ stateDiagram-v2
 - **`AccessCountStrategy`**: Expires cached `S` entries to `I` after `k` local cache-hit reads (`max_reads=k`).
 - **`BroadcastBaseline`**: Rebroadcasts full artifacts to all $`n`$ agents every step ($`n \cdot S \cdot \sum |d_i|`$ tokens).
 
+## Practical Use Cases
+
+Three standalone offline workflows under `use_cases/` demonstrate how to apply `CoordinatorService`, `ArtifactRegistry`, `AgentRuntime`, `InMemoryEventBus`, `InvariantChecker`, `BFSStateSpaceExplorer`, and `SimulationEngine` to concrete multi-agent engineering tasks:
+
+1. **Collaborative Multi-Agent Patch & Spec Review Pipeline (`use_cases/code_review_pipeline.py`)**: Coordinates 5 specialized agents (`architect`, `coder`, `reviewer`, `security_auditor`, `qa_runner`) over `architecture_spec.md`, `patch_diff.py`, and `test_matrix.json` across 3 sprints. Compares `LazyStrategy` (`186,584` sync tokens, `89.34%` savings vs `1,751,040` broadcast tokens) against `EagerStrategy` (`241,916` sync tokens, `86.18%` savings), verifies multi-draft write collapsing under Lazy, strict mid-lease SWMR read-through under Eager (peers remain in `I` until commit), zero invalidations sent to cold peers, and FIFO `UPGRADE_CONFLICT` recovery.
+2. **Crash-Resilient Incident Runbook Coordination & Replay Guard (`use_cases/incident_failover_guard.py`)**: Exercises a 4-agent incident response cluster (`triage_lead`, `db_responder`, `rollback_bot`, `status_comms`) through an orphaned `M`-state writer crash, lease TTL rollback preserving `MonotonicVersion`, late zombie `STALE_LEASE_FENCING` rejection (post-expiry and mid-lease), idempotent duplicate bus replay including stale committed-token replay after a newer commit (`v2 > v1`) without reverting canonical `v2` state, cross-agent token-spoofing rejection, and `LeaseStrategy` / `AccessCountStrategy` bounded-staleness expiry.
+3. **Context-Window Pointer-Eviction & Strategy Capacity Planner (`use_cases/capacity_and_eviction_planner.py`)**: Evaluates exact rational Theorem 1 bounds and volatility-cliff regimes (`V* = 1 - n/S`, including the exact `n=7, S=10, V=0.30` cliff boundary), ranks all 5 synchronization strategies, runs live `S -> I` `pointer_context_eviction` audits and pinned (`0.0`) vs full-eviction (`1.0`) calibrations to choose between Eager pre-populated caches and Lazy pointer dereferencing, and gates deployment with a bounded `BFSStateSpaceExplorer` check (`n=3, K_ver=3, K_steps=3`; `Lazy` and `Eager` pass while `BrokenUpgrade` fails in 3 transitions).
+
+Run all practical use cases (or a single case) offline with pure stdlib Python:
+
+```bash
+python -m use_cases
+python -m use_cases --case code-review --json
+python -m use_cases --case incident-failover --json
+python -m use_cases --case capacity-planner --seed 20260305 --json
+```
+
+## Benchmarks
+
+Reproducible offline benchmarks live in `benchmarks/bench_use_cases.py`, using `time.perf_counter()` after warmup with rotated interleaved execution for multi-regime comparisons, linear-interpolated percentiles, and a separate post-GC `tracemalloc` pass for isolated peak heap reporting. Coherent wall-clock timings include inline per-operation `InvariantChecker` verification overhead; top-level `mesi_agent_scaling_sweep` throughput aggregates all 80 simulation steps across `n=2..16` while per-scale timings and throughputs are emitted in JSON `scales`.
+
+Sample local run (`python benchmarks/bench_use_cases.py --runs 5 --warmup 1 --seed 20260305`; wall-clock latency varies by CPU while token counts and invariants are deterministic):
+
+| Benchmark | Mean (ms) | P50 (ms) | P95 (ms) | Throughput (ops/s) | Unit | Peak Heap (KiB) |
+| :--- | ---: | ---: | ---: | ---: | :--- | ---: |
+| `code_review_pipeline` (Lazy) | 4.913 | 4.845 | 5.166 | 3867.3 | `protocol_steps` | 71.4 |
+| `incident_failover_guard` | 0.820 | 0.793 | 0.913 | 1219.0 | `failover_scenarios` | 47.1 |
+| `mesi_agent_scaling_sweep` (`n=2..16`) | 73.092 | 73.280 | 73.691 | 1094.5 | `simulation_steps` | 158.5 |
+| `capacity_and_eviction_planner` (planner) | 57.157 | 56.798 | 58.781 | 17.5 | `capacity_plans` | 285.9 |
+| `capacity_and_eviction_planner` (BFS gate, `n=3`) | 192.290 | 192.081 | 195.273 | 5.2 | `bfs_gate_suites` | 3768.8 |
+
+Multi-scale agent sweep (`m=3`, `|d|=4096`, `S=20`, `V=0.10`, `seed=20260305`, interleaved Lazy vs Broadcast):
+
+| Agents (`n`) | Lazy Mean (ms) | Broadcast Mean (ms) | Lazy Sync Tokens | Broadcast Tokens | Token Savings |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 2 | 2.004 | 2.635 | 49,224 | 491,520 | 89.99% |
+| 4 | 4.037 | 5.123 | 114,880 | 983,040 | 88.31% |
+| 8 | 13.142 | 15.043 | 233,880 | 1,966,080 | 88.10% |
+| 16 | 53.910 | 55.649 | 508,840 | 3,932,160 | 87.06% |
+
 ## Code map
 
 | File | Description |
@@ -138,6 +178,16 @@ stateDiagram-v2
 | `tests/test_protocol_and_edge_cases.py` | Tests for Lazy/Eager lifecycles, orphaned `M`-state lease recovery, `STALE_LEASE_FENCING`, `UPGRADE_CONFLICT`, FIFO order, and idempotent replay. |
 | `tests/test_verifier.py` | Tests for bounded BFS model checking (`n=3, K_ver=3, K_steps=3`), `BrokenUpgrade` 3-step SWMR counterexample, unmodified read refresh, and 100-write lag detection. |
 | `tests/test_simulator_and_cli.py` | Tests for Theorem 1 bounds, Canonical Scenarios A-D, volatility cliff, pointer-semantics workload, scaling sweeps, and `PYTHONHASHSEED` CLI determinism. |
+| `tests/test_use_cases.py` | End-to-end unit, edge-case, core boundary regression, CLI determinism, and benchmark harness validation tests for the practical use cases. |
+| `use_cases/__init__.py` | Public exports for the three offline multi-agent coherence use cases. |
+| `use_cases/__main__.py` | CLI entrypoint (`python -m use_cases`) supporting `--case`, `--seed`, and `--json`. |
+| `use_cases/code_review_pipeline.py` | 5-agent patch and spec review pipeline comparing Lazy, Eager (with mid-lease SWMR read-through), and Broadcast regimes. |
+| `use_cases/incident_failover_guard.py` | 4-agent incident runbook failover guard verifying crash TTL rollback, zombie fencing, stale `v1 < v2` replay defense, and Lease/AccessCount staleness policies. |
+| `use_cases/capacity_and_eviction_planner.py` | Exact volatility-cliff capacity planner, live `pointer_context_eviction` audit and calibration, 5-strategy ranking, and bounded BFS safety gate. |
+| `benchmarks/__init__.py` | Offline benchmark package marker. |
+| `benchmarks/bench_use_cases.py` | Reproducible latency, throughput, scaling, and isolated peak-heap benchmark suite with `--runs`, `--warmup`, `--seed`, and `--json`. |
+| `docs/architecture.svg` | Vector architecture diagram illustrating agents, event bus, coordinator service, and artifact registry. |
+| `docs/mesi-states.svg` | Vector MESI state transition diagram covering fetches, upgrades, writes, commits, invalidations, and lease expiry. |
 
 ## Run and test
 
@@ -160,6 +210,11 @@ python main.py scaling
 # Emit deterministic JSON output or invoke via module entrypoint
 python -m mesi_token_coherence scenarios --json
 python -m mesi_token_coherence verify --json
+
+# Run practical offline use cases and reproducible benchmarks
+python -m use_cases
+python -m use_cases --json
+python benchmarks/bench_use_cases.py --runs 5 --warmup 1
 ```
 
 ## References
