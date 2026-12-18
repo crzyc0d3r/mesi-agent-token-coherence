@@ -39,6 +39,22 @@ class AgentCacheView:
     last_sync_version: int
     last_sync_step: int
 
+    def __post_init__(self) -> None:
+        if not isinstance(self.agent_id, str) or not self.agent_id.strip():
+            raise ValueError("agent_id must be a non-empty string")
+        if not isinstance(self.state, MESIState):
+            raise TypeError(f"state must be MESIState, got {type(self.state).__name__}")
+        if isinstance(self.last_sync_version, bool) or not isinstance(
+            self.last_sync_version, int
+        ):
+            raise TypeError("last_sync_version must be an integer")
+        if self.last_sync_version < 0:
+            raise ValueError("last_sync_version must be >= 0")
+        if isinstance(self.last_sync_step, bool) or not isinstance(self.last_sync_step, int):
+            raise TypeError("last_sync_step must be an integer")
+        if self.last_sync_step < 0:
+            raise ValueError("last_sync_step must be >= 0")
+
 
 @dataclass(frozen=True)
 class ArtifactStateSnapshot:
@@ -49,6 +65,46 @@ class ArtifactStateSnapshot:
     current_step: int
     agent_views: tuple[AgentCacheView, ...]
     active_lock_holder: str | None = None
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.artifact_id, str) or not self.artifact_id.strip():
+            raise ValueError("artifact_id must be a non-empty string")
+        if isinstance(self.artifact_version, bool) or not isinstance(
+            self.artifact_version, int
+        ):
+            raise TypeError("artifact_version must be an integer")
+        if self.artifact_version < 0:
+            raise ValueError("artifact_version must be >= 0")
+        if isinstance(self.current_step, bool) or not isinstance(self.current_step, int):
+            raise TypeError("current_step must be an integer")
+        if self.current_step < 0:
+            raise ValueError("current_step must be >= 0")
+        if isinstance(self.agent_views, tuple):
+            views_tuple = self.agent_views
+        elif isinstance(self.agent_views, list):
+            views_tuple = tuple(self.agent_views)
+            object.__setattr__(self, "agent_views", views_tuple)
+        else:
+            raise TypeError(
+                f"agent_views must be a tuple of AgentCacheView, got {type(self.agent_views).__name__}"
+            )
+        seen_agents: set[str] = set()
+        for view in views_tuple:
+            if not isinstance(view, AgentCacheView):
+                raise TypeError(
+                    f"agent_views elements must be AgentCacheView, got {type(view).__name__}"
+                )
+            if view.agent_id in seen_agents:
+                raise ValueError(
+                    f"Duplicate agent_id {view.agent_id!r} in ArtifactStateSnapshot.agent_views"
+                )
+            seen_agents.add(view.agent_id)
+        if self.active_lock_holder is not None:
+            if (
+                not isinstance(self.active_lock_holder, str)
+                or not self.active_lock_holder.strip()
+            ):
+                raise ValueError("active_lock_holder must be a non-empty string or None")
 
 
 class InvariantChecker:

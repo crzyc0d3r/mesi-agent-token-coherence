@@ -313,9 +313,13 @@ class CoordinatorService:
         self._lease_timeout_seconds = timeout_sec
         self._lease_timeout_steps = lease_timeout_steps
         self._simulated_time: float = 0.0
+        if clock_fn is not None and not callable(clock_fn):
+            raise TypeError("clock_fn must be callable when provided")
         self._clock_fn = clock_fn
         self._current_step: int = 0
         self._fencing_generator = FencingTokenGenerator()
+        if event_sink is not None:
+            self._validate_event_sink(event_sink)
         self._event_sink = event_sink
 
         self._agents: dict[str, AgentCacheEndpoint | None] = {}
@@ -385,7 +389,45 @@ class CoordinatorService:
     def stale_commit_rejections(self) -> int:
         return self._stale_commit_rejections
 
+    _REQUIRED_ENDPOINT_METHODS: tuple[str, ...] = (
+        "apply_invalidation",
+        "apply_broadcast_sync",
+        "apply_fetch_sync",
+        "apply_upgrade_sync",
+        "apply_write_sync",
+        "apply_commit_sync",
+    )
+
+    @classmethod
+    def _validate_endpoint(cls, agent_id: str, endpoint: AgentCacheEndpoint) -> None:
+        for method_name in cls._REQUIRED_ENDPOINT_METHODS:
+            if not callable(getattr(endpoint, method_name, None)):
+                raise TypeError(
+                    f"endpoint must implement AgentCacheEndpoint protocol "
+                    f"(missing callable {method_name!r})"
+                )
+        endpoint_agent_id = getattr(endpoint, "agent_id", None)
+        if not isinstance(endpoint_agent_id, str) or not endpoint_agent_id.strip():
+            raise TypeError(
+                "endpoint must expose a non-empty string 'agent_id' attribute"
+            )
+        if endpoint_agent_id != agent_id:
+            raise ValueError(
+                f"endpoint.agent_id ({endpoint_agent_id!r}) does not match "
+                f"agent_id ({agent_id!r})"
+            )
+
+    @staticmethod
+    def _validate_event_sink(sink: EventSink) -> None:
+        for method_name in ("publish_message", "publish_signal"):
+            if not callable(getattr(sink, method_name, None)):
+                raise TypeError(
+                    f"event_sink must implement EventSink protocol "
+                    f"(missing callable {method_name!r})"
+                )
+
     def attach_event_sink(self, sink: EventSink) -> None:
+        self._validate_event_sink(sink)
         self._event_sink = sink
 
     def now(self) -> float:
@@ -403,7 +445,13 @@ class CoordinatorService:
         delta = float(delta_seconds)
         if not math.isfinite(delta) or delta < 0.0:
             raise ValueError("delta_seconds must be finite and >= 0")
-        self._simulated_time += delta
+        next_time = self._simulated_time + delta
+        if not math.isfinite(next_time):
+            raise ValueError(
+                f"advance_time overflow: simulated time ({self._simulated_time}) + "
+                f"delta ({delta}) is not finite"
+            )
+        self._simulated_time = next_time
         expired = self.check_expired_leases()
         self.expire_strategy_entries()
         return expired
@@ -453,6 +501,8 @@ class CoordinatorService:
         """Register a unique agent in ``A`` and initialize its directory slots to ``I``."""
         if not isinstance(agent_id, str) or not agent_id.strip():
             raise ValueError("agent_id must be a non-empty string")
+        if endpoint is not None:
+            self._validate_endpoint(agent_id, endpoint)
         if agent_id in self._agents:
             existing = self._agents[agent_id]
             if existing is endpoint and endpoint is not None:
@@ -580,6 +630,11 @@ class CoordinatorService:
     ) -> None:
         """Transition a single agent's cached entry to ``I`` without bus invalidation cost."""
         slot = self._require_slot(agent_id, artifact_id)
+        lease = self._leases.get(artifact_id)
+        if lease is not None and lease.holder_id == agent_id:
+            raise ProtocolViolationError(
+                f"Cannot expire active writer lease held by {agent_id!r} on {artifact_id!r}"
+            )
         rule = lookup_transition(
             self._strategy.transition_table, slot.state, TransitionEvent.INVALIDATE
         )
@@ -615,6 +670,12 @@ class CoordinatorService:
 
     def broadcast_step(self) -> int:
         """Execute one BroadcastBaseline synchronization step over all agents and artifacts."""
+        self.check_expired_leases()
+        if self._leases:
+            active_ids = sorted(self._leases.keys())
+            raise ProtocolViolationError(
+                f"Cannot execute broadcast_step while active writer leases exist: {active_ids}"
+            )
         now = self.now()
         step = self._current_step
         step_tokens = 0
@@ -839,8 +900,18 @@ class CoordinatorService:
                 holder_id=None,
             )
 
-        token = self._fencing_generator.next_token()
         expires_time = now + self._lease_timeout_seconds
+        if not math.isfinite(expires_time):
+            raise ValueError(
+                f"Lease expiration timestamp overflowed finite float range "
+                f"(now={now}, lease_timeout_seconds={self._lease_timeout_seconds})"
+            )
+        if expires_time <= now:
+            raise ValueError(
+                f"lease_timeout_seconds ({self._lease_timeout_seconds}) is below float precision "
+                f"relative to current time ({now})"
+            )
+        token = self._fencing_generator.next_token()
         expires_step = (
             self._current_step + self._lease_timeout_steps
             if self._lease_timeout_steps is not None
@@ -1255,6 +1326,8 @@ class CoordinatorService:
             # Strictly newer fencing epoch supersedes and atomically releases the old lease.
             if lease is not None and lease.holder_id == target_id:
                 self._leases.pop(message.artifact_id, None)
+                meta = self._registry.sync_version_floor(message.artifact_id)
+                self._record_version(message.artifact_id, meta.version)
 
         if slot.state is MESIState.I:
             return  # Idempotent no-op on already-invalid cache entry

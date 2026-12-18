@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from fractions import Fraction
 import math
 import random
 from typing import Any, Callable, Sequence
@@ -81,7 +82,7 @@ def savings_lower_bound(
     u_cost = coherent_upper_bound(num_agents, write_counts, artifact_sizes)
     if b_cost == 0:
         return 0.0
-    return 1.0 - (u_cost / b_cost)
+    return (b_cost - u_cost) / b_cost
 
 
 def uniform_savings_lower_bound(
@@ -95,7 +96,10 @@ def uniform_savings_lower_bound(
     v = _validate_probability(volatility, "volatility")
     if n == 0 or s == 0:
         return 0.0
-    return 1.0 - (n / s) - v
+    cliff = (s - n) / s
+    if v == cliff:
+        return 0.0
+    return float(Fraction(s - n, s) - Fraction(str(v)))
 
 
 def analytical_volatility_cliff(num_agents: int, num_steps: int) -> float:
@@ -104,7 +108,7 @@ def analytical_volatility_cliff(num_agents: int, num_steps: int) -> float:
     s = _validate_non_negative_int(num_steps, "num_steps")
     if s == 0:
         return 0.0
-    return 1.0 - (n / s)
+    return (s - n) / s
 
 
 @dataclass(frozen=True)
@@ -472,7 +476,7 @@ class SimulationEngine:
             fetch_tokens = coordinator.fetch_tokens
             invalidation_tokens = coordinator.invalidation_tokens
 
-        savings = 0.0 if b_tokens == 0 else (1.0 - (sync_tokens / b_tokens))
+        savings = 0.0 if b_tokens == 0 else (b_tokens - sync_tokens) / b_tokens
         total_hits = sum(rt.cache_hits for rt in runtimes)
         total_misses = sum(rt.cache_misses for rt in runtimes)
 
@@ -658,6 +662,8 @@ class SimulationEngine:
         _validate_probability(action_probability, "action_probability")
         _validate_probability(cold_miss_rate, "cold_miss_rate")
         _validate_non_negative_int(pointer_tokens, "pointer_tokens")
+        if isinstance(seed, bool) or not isinstance(seed, int):
+            raise TypeError("seed must be an integer")
 
         sizes = [artifact_size_tokens] * num_artifacts
         b_tokens = broadcast_cost(num_agents, num_steps, sizes)
